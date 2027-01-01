@@ -1,0 +1,85 @@
+name: Build APK
+
+# Builds a signed, installable release APK for personal use: on every push to main that can
+# change the app, and by hand from the Actions tab.
+#
+# release.yml needs signing secrets and only runs on a v* tag. This workflow signs with
+# keystore/mark-reader-zh.p12, which is in the repo, so its password is no secret. Every
+# build carries the same signature, and a new APK installs over the previous one.
+#
+# The APK ends up as a run artifact and on the "latest" pre-release, which is replaced on
+# every run so that the download link stays the same.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: [ main ]
+    paths:
+      - 'app/**'
+      - 'gradle/**'
+      - 'gradle.properties'
+      - '*.kts'
+      - 'keystore/**'
+      - '.github/workflows/build-apk.yml'
+
+permissions:
+  contents: write   # to publish the "latest" pre-release
+
+jobs:
+  build:
+    name: Build signed APK
+    runs-on: ubuntu-24.04
+
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: gradle/actions/setup-gradle@e8fca55a592a1b6a1217db26eec54c8faaf5aceb # v6.5.0
+
+      - name: Build signed release APK
+        run: ./gradlew assembleRelease
+        env:
+          KEYSTORE_PATH: ${{ github.workspace }}/keystore/mark-reader-zh.p12
+          KEYSTORE_PASSWORD: markreader-zh
+          KEY_ALIAS: markreader-zh
+          KEY_PASSWORD: markreader-zh
+
+      - name: Rename APK
+        id: apk
+        env:
+          SHA: ${{ github.sha }}
+        run: |
+          version=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
+          name="MarkReader-${version}-zh-${SHA:0:7}.apk"
+          cp app/build/outputs/apk/release/*.apk "$name"
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+
+      - name: Keep the APK as a run artifact
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: MarkReader-zh
+          path: ${{ steps.apk.outputs.name }}
+          if-no-files-found: error
+
+      - name: Publish to the "latest" pre-release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          APK: ${{ steps.apk.outputs.name }}
+          SHA: ${{ github.sha }}
+          REF: ${{ github.ref_name }}
+        run: |
+          gh release delete latest --yes --cleanup-tag || true
+          notes=$(cat <<EOF
+          基于上游 [usamaiqb/mark-reader](https://github.com/usamaiqb/mark-reader)，加入完整的简体中文翻译。
+
+          - 分支：\`${REF}\`
+          - 提交：\`${SHA}\`
+          - 下载下面的 APK 直接安装即可。与官方版签名不同，若装过官方版需先卸载。
+          EOF
+          )
+          gh release create latest "$APK" --prerelease --target "$SHA" \
+            --title "最新构建 / Latest build" --notes "$notes"
