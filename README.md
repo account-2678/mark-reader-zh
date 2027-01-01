@@ -28,6 +28,10 @@ Download the latest APK from the [Releases](https://github.com/usamaiqb/mark-rea
 > GitHub, F-Droid and Google Play builds are signed with the same key. SHA-256 certificate fingerprint:
 > `1E:09:59:11:C0:34:28:52:0E:8B:60:F7:B9:DB:F4:55:BF:38:58:18:51:6D:9C:15:90:49:68:71:C8:3D:5F:89`
 
+## 中文版
+
+本仓库基于 [usamaiqb/mark-reader](https://github.com/usamaiqb/mark-reader)，加入了完整的简体中文翻译（`values-zh-rCN`）。每次推送到 `main`，GitHub Actions 都会编译一个已签名的 APK，附在 [Releases](../../releases) 页面的 `latest` 预发布里，下载后可直接安装。
+
 ## Help test on Google Play
 
 We're working on getting MarkReader published on Google Play. The app is already available there in **closed testing**, and we need real users trying it out to get it fully published.
@@ -128,6 +132,7 @@ The APK is written to `app/build/outputs/apk/debug/`. See [CHANGELOG.md](CHANGEL
 | Slovenščina | ██████████░░ 87% |
 | Српски | ██████████░░ 87% |
 | Українська | ██████████░░ 87% |
+| 中文（中国） | ████████████ 100% |
 <!-- translations:end -->
 
 Translations are welcome! Add or improve one in `app/src/main/res/values-<locale>/strings.xml` and open a pull request.
