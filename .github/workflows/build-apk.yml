@@ -48,13 +48,13 @@ jobs:
           KEY_ALIAS: markreader-zh
           KEY_PASSWORD: markreader-zh
 
+      # The name carries the version only, so the download link stays the same from build to
+      # build. The commit is in the release notes.
       - name: Rename APK
         id: apk
-        env:
-          SHA: ${{ github.sha }}
         run: |
           version=$(sed -n 's/.*versionName = "\([^"]*\)".*/\1/p' app/build.gradle.kts)
-          name="MarkReader-${version}-zh-${SHA:0:7}.apk"
+          name="MarkReader-${version}-zh.apk"
           cp app/build/outputs/apk/release/*.apk "$name"
           echo "name=$name" >> "$GITHUB_OUTPUT"
 
